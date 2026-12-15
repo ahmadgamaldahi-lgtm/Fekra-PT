@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فكرة — أتمتة كشوف حضور اللجان (النسخة الذكية)</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<style>
+  :root {
+    --primary: #1B365D;
+    --primary-light: #2B547E;
+    --accent: #C59B27;
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --text: #1E293B;
+    --muted: #64748B;
+    --border: #CBD5E1;
+    --success: #0F766E;
+    --danger: #B91C1C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+  }
+  .en { font-family: 'Inter', sans-serif; direction: ltr; display: inline-block; }
+  header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    padding: 18px 32px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 4px solid var(--accent);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  @media (max-width: 850px) {
+    header { grid-template-columns: 1fr; text-align: center; }
+    .header-right, .header-left { justify-content: center !important; }
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: flex-start;
+  }
+  .brand-logo-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #FDE68A 0%, #C59B27 100%);
+    color: #1B365D;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+    flex-shrink: 0;
+  }
+  .header-right h1 { margin: 0; font-size: 1.55rem; font-weight: 800; line-height: 1.2; }
+  .header-right .sub-uni { margin: 3px 0 0; font-size: 0.88rem; color: #E2E8F0; font-weight: 600; }
+  .header-center {
+    text-align: center;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(253, 230, 138, 0.35);
+    padding: 8px 22px;
+    border-radius: 999px;
+  }
+  .header-center p {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #FDE68A;
+    letter-spacing: 0.2px;
+  }
+  .header-left { display: flex; justify-content: flex-end; }
+  .badge-brand {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 24px auto;
+    padding: 0 20px 60px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 22px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .step-num {
+    background: var(--primary);
+    color: #fff;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    margin-left: 8px;
+    font-family: 'Inter', sans-serif;
+  }
+  .dropzone {
+    border: 2px dashed #94A3B8;
+    border-radius: 10px;
+    padding: 22px;
+    text-align: center;
+    background: #F8FAFC;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--primary);
+    background: #EFF6FF;
+  }
+  .dropzone input { display: none; }
+  .file-list {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .file-chip {
+    background: #E2E8F0;
+    color: #0F172A;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-family: 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .file-chip.ok { background: #CCFBF1; color: #115E59; border: 1px solid #99F6E4; }
+  .file-chip.warn { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+  .chip-del {
+    background: rgba(185, 28, 28, 0.14);
+    color: #991B1B;
+    border: none;
+    border-radius: 4px;
+    width: 20px;
+    height: 20px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 4px;
+  }
+  .chip-del:hover { background: #DC2626; color: #fff; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+    color: #334155;
+  }
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    background: #fff;
+  }
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(27, 54, 93, 0.12);
+  }
+  input:disabled { background: #F1F5F9; color: #94A3B8; cursor: not-allowed; }
+  .mapping-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.82rem;
+  }
+  .mapping-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .mapping-grid label { font-size: 0.76rem; margin-bottom: 2px; color: var(--muted); }
+  .mapping-grid input { padding: 5px 8px; font-size: 0.82rem; text-align: center; font-family: 'Inter', sans-serif; }
+  .dept-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 12px;
+    background: #F8FAFC;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+  }
+  .dept-pill {
+    background: #fff;
+    border: 1px solid #CBD5E1;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dept-tag {
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    color: #fff;
+    background: #0284C7;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.88rem;
+  }
+  th {
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 700;
+  }
+  td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #E2E8F0;
+    text-align: center;
+  }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  .btn {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-success { background: var(--success); color: #fff; font-size: 1rem; padding: 12px 26px; }
+  .btn-success:hover { background: #0D9488; }
+  .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  .btn-outline:hover { background: #EFF6FF; }
+  .btn-danger { background: #FEE2E2; color: var(--danger); padding: 5px 9px; font-size: 0.8rem; }
+  .btn-danger:hover { background: #FECACA; }
+  .btn-dl { background: #0284C7; color: #fff; padding: 5px 10px; font-size: 0.8rem; }
+  .btn-dl:hover { background: #0369A1; }
+  .alert {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    margin-top: 12px;
+  }
+  .alert-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+  .alert-ok { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-right">
+    <div class="brand-logo-box" title="فكرة — أتمتة الكنترول">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1B365D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18h6"/>
+        <path d="M10 22h4"/>
+        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
+      </svg>
+    </div>
+    <div>
+      <h1>فكرة</h1>
+      <div class="sub-uni">نظام أتمتة كشوف حضور اللجان — جامعة سفنكس</div>
+    </div>
+  </div>
+
+  <div class="header-center">
+    <p>صلّي على النبي وتبسم ﷺ</p>
+  </div>
+
+  <div class="header-left">
+    <div class="badge-brand en">Developed by Eng. Ahmad Gamal</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Step 1 & 2: File Uploads -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">
+        <span><span class="step-num">1</span> رفع ملفات الإكسل الخام (قوائم الطلاب)</span>
+        <button class="btn btn-danger" onclick="clearRawFiles()" style="font-size:0.78rem;">مسح الملفات</button>
+      </div>
+      <div class="dropzone" id="rawDropzone" onclick="document.getElementById('rawFilesInput').click()">
+        <input type="file" id="rawFilesInput" multiple accept=".xls,.xlsx">
+        <div style="font-weight:700; color:var(--primary); font-size:0.98rem;">اضغط لاختيار ملفات الإكسل أو اسحبها هنا</div>
+        <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">يتعرف تلقائياً على أسماء المقررات، الأكواد، والفرق/المجموعات</div>
+      </div>
+      <div class="file-list" id="rawFilesList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span><span class="step-num">2</span> رفع فورم الكنترول الرسمي (<span class="en">Auto-Detect Template</span>)</span>
+      </div>
+      <div class="dropzone" id="tplDropzone" onclick="document.getElementById('tplFileInput').click()">
+        <input type="file" id="tplFileInput" accept=".xlsx">
+        <div style="font-weight:700; color:var(--primary); font-size:0.98rem;">ارفع ملف الفورم (<span class="en">Attendance_Sheet.xlsx</span>)</div>
+        <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">يكتشف خلايا البيانات وجدول الطلاب وسعة الصفحة تلقائياً مع الحفاظ على اللوجو والتنسيق</div>
+      </div>
+      <div class="file-list" id="tplFileStatus"></div>
+
+      <!-- Auto-Detected Cell Mapping Panel (Editable fallback) -->
+      <div class="mapping-box" id="mappingBox" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <strong style="color:var(--primary);">إحداثيات الخلايا المكتشفة تلقائياً (يمكنك تعديل أي خلية عند الحاجة):</strong>
+          <span style="font-size:0.76rem; color:var(--success);">✓ جاهز</span>
+        </div>
+        <div class="mapping-grid">
+          <div><label>عنوان الامتحان</label><input type="text" id="mapExamHeader" value="A5"></div>
+          <div><label>اسم المقرر</label><input type="text" id="mapCourseName" value="D8"></div>
+          <div><label>كود المقرر</label><input type="text" id="mapCourseCode" value="D9"></div>
+          <div><label>المستوى/الفرقة</label><input type="text" id="mapLevel" value="P9"></div>
+          <div><label>التاريخ</label><input type="text" id="mapDate" value="D10"></div>
+          <div><label>الفترة</label><input type="text" id="mapPeriod" value="P10"></div>
+          <div><label>اسم القاعة</label><input type="text" id="mapHall" value="D11"></div>
+          <div><label>إجمالي القاعة</label><input type="text" id="mapTotal" value="P11"></div>
+          <div><label>أول صف طلاب</label><input type="number" id="mapStartRow" value="14"></div>
+          <div><label>سعة الصفحة</label><input type="number" id="mapCapacity" value="30" onchange="recalcHalls()"></div>
+          <div><label>عمود المسلسل</label><input type="text" id="mapColNo" value="A"></div>
+          <div><label>عمود الاسم</label><input type="text" id="mapColName" value="C"></div>
+          <div><label>عمود الكود</label><input type="text" id="mapColId" value="L"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Course & Exam Metadata -->
+  <div class="card">
+    <div class="card-title">
+      <span><span class="step-num">3</span> اختيار المقرر والكود وبيانات الامتحان</span>
+    </div>
+
+    <div class="form-grid">
+      <div>
+        <label>اسم المقرر (<span class="en">Course Name</span>):</label>
+        <select id="courseNameSelect" class="en" onchange="onSelectByName()">
+          <option value="">-- اختر اسم المقرر --</option>
+        </select>
+      </div>
+      <div>
+        <label>كود المقرر (<span class="en">Course Code</span>):</label>
+        <select id="courseCodeSelect" class="en" onchange="onSelectByCode()">
+          <option value="">-- اختر كود المقرر --</option>
+        </select>
+      </div>
+      <div>
+        <label>المستوى / الفرقة (<span class="en">Level</span>):</label>
+        <input type="text" id="levelInput" class="en" placeholder="مثال: Level 1 / First Year">
+      </div>
+      <div>
+        <label>عنوان الامتحان (الهيدر):</label>
+        <input type="text" id="examHeaderInput" value="Final Exams  -  Fall Semester  -  Academic Year 2026/2027">
+      </div>
+      <div>
+        <label>تاريخ الامتحان (<span class="en">Date</span>):</label>
+        <input type="text" id="dateInput" class="en" placeholder="e.g. Monday 18/01/2027">
+      </div>
+      <div>
+        <label>الفترة (<span class="en">Period</span>):</label>
+        <input type="text" id="periodInput" class="en" placeholder="e.g. 9:30 - 11:30">
+      </div>
+      <div>
+        <label>ترتيب الطلاب داخل كل قاعة:</label>
+        <select id="sortOrderSelect" onchange="recalcHalls()">
+          <option value="id_asc">تصاعدي حسب الكود / رقم الجلوس (الأصغر للأكبر)</option>
+          <option value="name_asc">أبجدي حسب اسم الطالب</option>
+          <option value="original">نفس ترتيب الشيت الأصلي</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="dept-badges" id="deptSummaryBar" style="display:none;"></div>
+  </div>
+
+  <!-- Step 4: Halls / Group & Code Range Distribution -->
+  <div class="card">
+    <div class="card-title">
+      <span><span class="step-num">4</span> توزيع القاعات وتحميل الملف النهائي (<span class="en">XLSX</span>)</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="addHallRow('ALL', '', 'range')">+ إضافة قاعة بنطاق كود</button>
+        <button class="btn btn-outline" onclick="addHallRow('ALL', '', 'remaining')">+ إضافة قاعة "باقي الطلاب"</button>
+        <button class="btn btn-outline" onclick="autoCreatePerGroup()">توليد قاعة لكل مجموعة/ملف تلقائياً</button>
+      </div>
+    </div>
+
+    <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+      يتم تقسيم الطلاب تلقائياً حسب سعة الصفحة في الفورم المرفوع، مع استكمال الترقيم المسلسل في الصفحات الجديدة وعرض إجمالي طلاب القاعة بالكامل في الهيدر.
+    </p>
+
+    <table id="hallsTable">
+      <thead>
+        <tr>
+          <th style="width:40px;">#</th>
+          <th style="width:155px;">المجموعة / الملف</th>
+          <th style="width:145px;">اسم القاعة (<span class="en">Hall</span>)</th>
+          <th style="width:190px;">نوع التوزيع</th>
+          <th>من كود (<span class="en">From ID</span>)</th>
+          <th>إلى كود (<span class="en">To ID</span>)</th>
+          <th style="width:85px;">الطلاب</th>
+          <th style="width:155px;">الحالة</th>
+          <th style="width:110px;">تنزيل منفرد</th>
+          <th style="width:55px;">حذف</th>
+        </tr>
+      </thead>
+      <tbody id="hallsTbody"></tbody>
+    </table>
+
+    <div id="coverageAlert"></div>
+
+    <div style="margin-top:22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div style="font-size:0.85rem; color:var(--muted);">
+        * ملف واحد فقط ينزل فوراً بدون حظر من المتصفح، وبتقدر تطبع كل الشيتات مرة واحدة (<span class="en">Print Entire Workbook</span>).
+      </div>
+      <button class="btn btn-success" onclick="generateUnifiedWorkbook()">
+        تحميل ملف الإكسل المجمع لكل القاعات (<span class="en">Multi-Sheet XLSX</span>)
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let uploadedFilesStore = [];
+let allCoursesData = {};
+let templateArrayBuffer = null;
+let currentStudents = [];
+let selectedCourseKey = "";
+let availableGroups = []; // Dynamic groups detected from uploaded files
+
+function normalizeCode(c) {
+  return String(c || '').replace(/\s+/g, '').toUpperCase();
+}
+
+function formatCodeWithSpace(c) {
+  const clean = normalizeCode(c);
+  const m = clean.match(/^([A-Z]+)(\d+[A-Z]*)$/);
+  return m ? `${m[1]} ${m[2]}` : String(c || '').trim();
+}
+
+function deriveGroupTagFromFilename(fileName) {
+  const base = fileName.replace(/\.[^/.]+$/, '');
+  const clean = base
+    .replace(/exam\s*students[_\-\s]*/i, '')
+    .replace(/registerations?[_\-\s]*/i, '')
+    .replace(/attendance[_\-\s]*/i, '')
+    .trim();
+  if (!clean || /^all[\s_\-]*subjects?$/i.test(clean)) return 'ALL';
+  return clean.length > 18 ? clean.substring(0, 18) : clean;
+}
+
+function setupDropzone(zoneId, inputId, handler) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handler(e.dataTransfer.files);
+  });
+  input.addEventListener('change', e => {
+    if (e.target.files.length) handler(e.target.files);
+  });
+}
+
+setupDropzone('rawDropzone', 'rawFilesInput', handleRawFiles);
+setupDropzone('tplDropzone', 'tplFileInput', handleTemplateFile);
+
+function clearRawFiles() {
+  uploadedFilesStore = [];
+  allCoursesData = {};
+  currentStudents = [];
+  selectedCourseKey = "";
+  availableGroups = [];
+  document.getElementById('rawFilesList').innerHTML = '';
+  document.getElementById('rawFilesInput').value = '';
+  document.getElementById('hallsTbody').innerHTML = '';
+  document.getElementById('deptSummaryBar').style.display = 'none';
+  document.getElementById('coverageAlert').innerHTML = '';
+  populateCourseDropdowns();
+}
+
+function removeSingleFile(fileId) {
+  uploadedFilesStore = uploadedFilesStore.filter(f => f.id !== fileId);
+  rebuildAllCoursesFromStore();
+  renderFileChips();
+  populateCourseDropdowns();
+}
+
+function renderFileChips() {
+  const listEl = document.getElementById('rawFilesList');
+  listEl.innerHTML = '';
+  uploadedFilesStore.forEach(fObj => {
+    const chip = document.createElement('span');
+    chip.className = fObj.group === 'ALL' ? 'file-chip warn' : 'file-chip ok';
+    chip.innerHTML = `
+      <button type="button" class="chip-del" title="حذف هذا الملف" onclick="removeSingleFile('${fObj.id}')">✕</button>
+      <span>${fObj.fileName}</span>
+      <span class="dept-tag">${fObj.group}</span>
+    `;
+    listEl.appendChild(chip);
+  });
+}
+
+function rebuildAllCoursesFromStore() {
+  allCoursesData = {};
+  const sorted = [...uploadedFilesStore].sort((a, b) => {
+    const da = a.group === 'ALL' ? 1 : 0;
+    const db = b.group === 'ALL' ? 1 : 0;
+    return da - db;
+  });
+  sorted.forEach(fObj => {
+    parseWorkbook(fObj.workbook, fObj.fileName, fObj.group);
+  });
+}
+
+async function handleRawFiles(files) {
+  const listEl = document.getElementById('rawFilesList');
+  for (const file of Array.from(files)) {
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const groupTag = deriveGroupTagFromFilename(file.name);
+      uploadedFilesStore = uploadedFilesStore.filter(f => f.fileName !== file.name);
+      uploadedFilesStore.push({
+        id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        fileName: file.name,
+        group: groupTag,
+        workbook: wb
+      });
+    } catch (err) {
+      const chip = document.createElement('span');
+      chip.className = 'file-chip';
+      chip.style.background = '#FEE2E2';
+      chip.textContent = `✕ خطأ في ${file.name}`;
+      listEl.appendChild(chip);
+      console.error(err);
+    }
+  }
+  document.getElementById('rawFilesInput').value = '';
+  rebuildAllCoursesFromStore();
+  renderFileChips();
+  populateCourseDropdowns();
+}
+
+function parseWorkbook(wb, fileName, fileGroup) {
+  wb.SheetNames.forEach(sheetName => {
+    const ws = wb.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    if (!rows || rows.length < 3) return;
+
+    // Auto-detect course code & name from top rows or sheet name
+    let code = '', name = sheetName.trim();
+    for (let r = 0; r < Math.min(4, rows.length); r++) {
+      const line = rows[r].map(c => String(c || '').trim()).filter(Boolean).join(' ');
+      if (line.includes('|')) {
+        const parts = line.split('|');
+        code = parts[0].trim();
+        name = parts.slice(1).join('|').trim();
+        break;
+      }
+      const codeMatch = line.match(/\b([A-Z]{2,5}\s*\d{2,4}[A-Z]?)\b/i);
+      if (codeMatch && r < 2) {
+        code = codeMatch[1].trim();
+        const rest = line.replace(codeMatch[0], '').replace(/^[\s\-:|]+|[\s\-:|]+$/g, '').trim();
+        if (rest.length > 2) name = rest;
+        break;
+      }
+    }
+
+    // Auto-detect student table header columns (Arabic & English)
+    let headerIdx = -1;
+    let colCode = -1, colName = -1, colLevel = -1, colGroup = -1;
+    for (let r = 0; r < Math.min(15, rows.length); r++) {
+      const rowStr = rows[r].map(c => String(c || '').trim().toLowerCase());
+      const idxC = rowStr.findIndex(c =>
+        c === 'code' || c === 'student id' || c === 'id' || c === 'seat no' ||
+        c.includes('كود') || c.includes('رقم الجلوس') || c.includes('الرقم الجامعي')
+      );
+      const idxN = rowStr.findIndex(c =>
+        c.includes('student name') || c === 'name' || c.includes('اسم الطالب') || c === 'الاسم'
+      );
+      if (idxC !== -1 && idxN !== -1) {
+        headerIdx = r;
+        colCode = idxC;
+        colName = idxN;
+        colLevel = rowStr.findIndex(c => c === 'level' || c.includes('المستوى') || c.includes('الفرقة'));
+        colGroup = rowStr.findIndex(c => c === 'group' || c === 'program' || c === 'dept' || c.includes('المجموعة') || c.includes('البرنامج') || c.includes('القسم'));
+        break;
+      }
+    }
+    if (headerIdx === -1) {
+      headerIdx = 2;
+      colCode = 1;
+      colName = 2;
+    }
+
+    const normCode = normalizeCode(code);
+    const courseKey = `${normCode}||${name.toLowerCase()}`;
+    if (!allCoursesData[courseKey]) {
+      allCoursesData[courseKey] = {
+        key: courseKey,
+        code: formatCodeWithSpace(code),
+        rawCode: code,
+        name: name,
+        studentsMap: new Map(),
+        levels: new Set(),
+        groups: new Set()
+      };
+    }
+    const cObj = allCoursesData[courseKey];
+
+    for (let r = headerIdx + 1; r < rows.length; r++) {
+      const row = rows[r];
+      const rawId = String(row[colCode] || '').trim();
+      const rawName = String(row[colName] || '').trim();
+      if (!rawId || !rawName) continue;
+      if (isNaN(Number(rawId)) && rawId.length < 4) continue;
+
+      const lvl = colLevel !== -1 ? String(row[colLevel] || '').trim() : '';
+      if (lvl) cObj.levels.add(lvl);
+
+      const rowGrp = colGroup !== -1 ? String(row[colGroup] || '').trim() : '';
+      const effectiveGroup = rowGrp || fileGroup || 'ALL';
+
+      if (!cObj.studentsMap.has(rawId)) {
+        cObj.studentsMap.set(rawId, {
+          key: rawId,
+          id: rawId,
+          idNum: Number(rawId) || 0,
+          name: rawName,
+          level: lvl,
+          group: effectiveGroup,
+          source: fileName
+        });
+        cObj.groups.add(effectiveGroup);
+      } else {
+        const existing = cObj.studentsMap.get(rawId);
+        if (existing.group === 'ALL' && effectiveGroup !== 'ALL') {
+          existing.group = effectiveGroup;
+          existing.source = fileName;
+          cObj.groups.add(effectiveGroup);
+        }
+      }
+    }
+  });
+}
+
+function populateCourseDropdowns() {
+  const nameSel = document.getElementById('courseNameSelect');
+  const codeSel = document.getElementById('courseCodeSelect');
+  const prevKey = selectedCourseKey;
+
+  nameSel.innerHTML = '<option value="">-- اختر اسم المقرر --</option>';
+  codeSel.innerHTML = '<option value="">-- اختر كود المقرر --</option>';
+
+  const uploadedKeys = Object.keys(allCoursesData);
+  if (uploadedKeys.length > 0) {
+    const byName = [...uploadedKeys].sort((a, b) => {
+      const cmp = allCoursesData[a].name.localeCompare(allCoursesData[b].name);
+      return cmp !== 0 ? cmp : (allCoursesData[a].code || '').localeCompare(allCoursesData[b].code || '');
+    });
+    byName.forEach(k => {
+      const c = allCoursesData[k];
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = `${c.name}${c.code ? ' [' + c.code + ']' : ''} (${c.studentsMap.size} طالب)`;
+      nameSel.appendChild(opt);
+    });
+
+    const byCode = [...uploadedKeys].sort((a, b) => (allCoursesData[a].code || '').localeCompare(allCoursesData[b].code || ''));
+    byCode.forEach(k => {
+      const c = allCoursesData[k];
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = `${c.code || 'بدون كود'} — ${c.name} (${c.studentsMap.size} طالب)`;
+      codeSel.appendChild(opt);
+    });
+
+    if (prevKey && allCoursesData[prevKey]) {
+      selectCourseByKey(prevKey);
+    } else if (uploadedKeys.length === 1) {
+      selectCourseByKey(uploadedKeys[0]);
+    }
+  }
+}
+
+function onSelectByName() {
+  selectCourseByKey(document.getElementById('courseNameSelect').value);
+}
+
+function onSelectByCode() {
+  selectCourseByKey(document.getElementById('courseCodeSelect').value);
+}
+
+function selectCourseByKey(key) {
+  selectedCourseKey = key;
+  document.getElementById('courseNameSelect').value = key;
+  document.getElementById('courseCodeSelect').value = key;
+
+  const bar = document.getElementById('deptSummaryBar');
+  if (!key || !allCoursesData[key]) {
+    bar.style.display = 'none';
+    currentStudents = [];
+    availableGroups = [];
+    recalcHalls();
+    return;
+  }
+
+  const c = allCoursesData[key];
+  currentStudents = Array.from(c.studentsMap.values());
+
+  // Auto-fill level if present in sheet and input is empty
+  const levelInp = document.getElementById('levelInput');
+  if (!levelInp.value.trim() && c.levels.size > 0) {
+    levelInp.value = Array.from(c.levels).join(' / ');
+  }
+
+  // Collect distinct groups in current course
+  const groupSet = new Set(currentStudents.map(s => s.group));
+  availableGroups = Array.from(groupSet).sort((a, b) => (a === 'ALL' ? 1 : b === 'ALL' ? -1 : a.localeCompare(b)));
+
+  bar.style.display = 'flex';
+  bar.innerHTML = `<div style="font-weight:700; color:var(--primary); align-self:center;">إجمالي المقرر (${c.code ? c.code + ' - ' : ''}${c.name}): ${currentStudents.length} طالب — التوزيع:</div>`;
+
+  availableGroups.forEach(g => {
+    const gStudents = currentStudents.filter(s => s.group === g).sort((a, b) => a.idNum - b.idNum);
+    if (gStudents.length > 0) {
+      const minId = gStudents[0].id;
+      const maxId = gStudents[gStudents.length - 1].id;
+      const pill = document.createElement('div');
+      pill.className = 'dept-pill';
+      pill.innerHTML = `
+        <span class="dept-tag">${g}</span>
+        <span><strong>${gStudents.length}</strong> طالب</span>
+        <span class="en" style="font-size:0.8rem; color:var(--muted);">(${minId} → ${maxId})</span>
+      `;
+      bar.appendChild(pill);
+    }
+  });
+
+  // Update existing group dropdowns in table rows
+  Array.from(document.getElementById('hallsTbody').children).forEach(tr => {
+    const sel = tr.querySelector('.dept-select');
+    const prevVal = sel.value;
+    sel.innerHTML = buildGroupOptionsHtml(prevVal);
+  });
+
+  if (document.getElementById('hallsTbody').children.length === 0) {
+    autoCreatePerGroup();
+  } else {
+    recalcHalls();
+  }
+}
+
+// =========================================================================
+// AUTO-DETECT TEMPLATE STRUCTURE (Finds header cells & student table rows)
+// =========================================================================
+
+function colNumToLetter(num) {
+  let letters = '';
+  while (num > 0) {
+    const mod = (num - 1) % 26;
+    letters = String.fromCharCode(65 + mod) + letters;
+    num = Math.floor((num - mod) / 26);
+  }
+  return letters || 'A';
+}
+
+function colLetterToNum(letters) {
+  let num = 0;
+  const clean = String(letters || 'A').toUpperCase().trim();
+  for (let i = 0; i < clean.length; i++) {
+    num = num * 26 + (clean.charCodeAt(i) - 64);
+  }
+  return num;
+}
+
+function parseCellRef(ref) {
+  const m = String(ref || '').toUpperCase().trim().match(/^([A-Z]+)(\d+)$/);
+  if (!m) return { col: 'A', colNum: 1, row: 1 };
+  return { col: m[1], colNum: colLetterToNum(m[1]), row: parseInt(m[2], 10) };
+}
+
+function autoDetectTemplateMapping(wb) {
+  const firstSheetName = wb.SheetNames[0];
+  const ws = wb.Sheets[firstSheetName];
+  const merges = ws['!merges'] || [];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+  // Helper: given a label cell (r0, c0), find the adjacent value cell (respecting merged cells)
+  function findAdjacentValueCell(r0, c0) {
+    // Check if (r0, c0) is inside a merge
+    let labelMerge = merges.find(m => r0 >= m.s.r && r0 <= m.e.r && c0 >= m.s.c && c0 <= m.e.c);
+    const leftEdge = labelMerge ? labelMerge.s.c : c0;
+    const rightEdge = labelMerge ? labelMerge.e.c : c0;
+
+    // Look to the right first (LTR templates)
+    for (let c = rightEdge + 1; c < Math.min(rightEdge + 8, 25); c++) {
+      const m = merges.find(mg => r0 >= mg.s.r && r0 <= mg.e.r && c >= mg.s.c && c <= mg.e.c);
+      const targetC = m ? m.s.c : c;
+      const val = String((rows[r0] && rows[r0][targetC]) || '').trim();
+      if (!val || val === ':' || val === '-') {
+        return `${colNumToLetter(targetC + 1)}${r0 + 1}`;
+      }
+      if (m) c = m.e.c;
+    }
+
+    // Look to the left (RTL Arabic templates)
+    for (let c = leftEdge - 1; c >= Math.max(0, leftEdge - 8); c--) {
+      const m = merges.find(mg => r0 >= mg.s.r && r0 <= mg.e.r && c >= mg.s.c && c <= mg.e.c);
+      const targetC = m ? m.s.c : c;
+      const val = String((rows[r0] && rows[r0][targetC]) || '').trim();
+      if (!val || val === ':' || val === '-') {
+        return `${colNumToLetter(targetC + 1)}${r0 + 1}`;
+      }
+      if (m) c = m.s.c;
+    }
+    return null;
+  }
+
+  const detected = {
+    examHeader: 'A5',
+    courseName: 'D8',
+    courseCode: 'D9',
+    level: 'P9',
+    date: 'D10',
+    period: 'P10',
+    hall: 'D11',
+    total: 'P11',
+    startRow: 14,
+    capacity: 30,
+    colNo: 'A',
+    colName: 'C',
+    colId: 'L'
+  };
+
+  let tableHeaderRow0 = -1;
+
+  for (let r = 0; r < Math.min(25, rows.length); r++) {
+    const row = rows[r] || [];
+    for (let c = 0; c < row.length; c++) {
+      const cellTxt = String(row[c] || '').trim();
+      if (!cellTxt) continue;
+      const low = cellTxt.toLowerCase();
+
+      // Detect exam header line (e.g., Final / Midterm / Semester)
+      if (r <= 7 && (low.includes('exam') || low.includes('semester') || low.includes('امتحان') || low.includes('الفصل الدراسي'))) {
+        const m = merges.find(mg => r >= mg.s.r && r <= mg.e.r && c >= mg.s.c && c <= mg.e.c);
+        const startC = m ? m.s.c : c;
+        detected.examHeader = `${colNumToLetter(startC + 1)}${r + 1}`;
+      }
+
+      // Detect metadata labels
+      if (low.includes('course name') || low.includes('subject') || low.includes('اسم المقرر') || low.includes('المادة')) {
+        const vCell = findAdjacentValueCell(r, c);
+        if (vCell) detected.courseName = vCell;
+      } else if (low.includes('course code') || low.includes('كود المقرر') || low === 'code:') {
+        const vCell = findAdjacentValueCell(r, c);
+        if (vCell) detected.courseCode = vCell;
+      } else if (low.includes('level') || low.includes('year') || low.includes('المستوى') || low.includes('الفرقة')) {
+        const vCell = findAdjacentValueCell(r, c);
+        if (vCell) detected.level = vCell;
+      } else if (low.includes('date') || low.includes('التاريخ')) {
+        const vCell = findAdjacentValueCell(r, c);
+        if (vCell) detected.date = vCell;
+      } else if (low.includes('period') || low.includes('time') || low.includes('الفترة') || low.includes('الزمن')) {
+        const vCell = findAdjacentValueCell(r, c);
+        if (vCell) detected.period = vCell;
+      } else if (low.includes('hall') || low.includes('room') || low.includes('القاعة') || low.includes('اللجنة')) {
+        const vCell = findAdjacentValueCell(r, c);
+        if (vCell) detected.hall = vCell;
+      } else if (low.includes('total') || low.includes('no. of students') || low.includes('عدد الطلاب') || low.includes('الإجمالي')) {
+        const vCell = findAdjacentValueCell(r, c);
+        if (vCell) detected.total = vCell;
+      }
+
+      // Detect student table header row
+      if (
+        tableHeaderRow0 === -1 &&
+        (low.includes('student name') || low.includes('اسم الطالب') || low === 'name')
+      ) {
+        tableHeaderRow0 = r;
+        const mName = merges.find(mg => r >= mg.s.r && r <= mg.e.r && c >= mg.s.c && c <= mg.e.c);
+        detected.colName = colNumToLetter((mName ? mName.s.c : c) + 1);
+
+        // Scan same row for Serial No and Student ID/Code columns
+        for (let cc = 0; cc < row.length; cc++) {
+          const hTxt = String(row[cc] || '').trim().toLowerCase();
+          if (!hTxt) continue;
+          const mCol = merges.find(mg => r >= mg.s.r && r <= mg.e.r && cc >= mg.s.c && cc <= mg.e.c);
+          const colLet = colNumToLetter((mCol ? mCol.s.c : cc) + 1);
+          if (hTxt === 'م' || hTxt === '#' || hTxt === 'no' || hTxt === 'no.' || hTxt === 's.n' || hTxt.includes('مسلسل')) {
+            detected.colNo = colLet;
+          } else if (hTxt === 'code' || hTxt === 'id' || hTxt.includes('student id') || hTxt.includes('seat') || hTxt.includes('كود') || hTxt.includes('رقم الجلوس')) {
+            detected.colId = colLet;
+          }
+        }
+      }
+    }
+  }
+
+  // Count how many empty student rows exist below tableHeaderRow0
+  if (tableHeaderRow0 !== -1) {
+    detected.startRow = tableHeaderRow0 + 2; // 1-based next row
+    let slotCount = 0;
+    for (let r = tableHeaderRow0 + 1; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const rowJoined = row.map(v => String(v || '').trim()).join(' ');
+      // Stop when reaching footer signatures (Control / Dean / Observer / التوقيع / الكنترول)
+      if (/control|dean|observer|signature|الكنترول|العميد|الملاحظ|توقيع/i.test(rowJoined)) {
+        break;
+      }
+      slotCount++;
+    }
+    if (slotCount >= 5 && slotCount <= 100) {
+      detected.capacity = slotCount;
+    }
+  }
+
+  return detected;
+}
+
+async function handleTemplateFile(files) {
+  const file = files[0];
+  templateArrayBuffer = await file.arrayBuffer();
+
+  try {
+    const wb = XLSX.read(templateArrayBuffer, { type: 'array' });
+    const detected = autoDetectTemplateMapping(wb);
+
+    document.getElementById('mapExamHeader').value = detected.examHeader;
+    document.getElementById('mapCourseName').value = detected.courseName;
+    document.getElementById('mapCourseCode').value = detected.courseCode;
+    document.getElementById('mapLevel').value = detected.level;
+    document.getElementById('mapDate').value = detected.date;
+    document.getElementById('mapPeriod').value = detected.period;
+    document.getElementById('mapHall').value = detected.hall;
+    document.getElementById('mapTotal').value = detected.total;
+    document.getElementById('mapStartRow').value = detected.startRow;
+    document.getElementById('mapCapacity').value = detected.capacity;
+    document.getElementById('mapColNo').value = detected.colNo;
+    document.getElementById('mapColName').value = detected.colName;
+    document.getElementById('mapColId').value = detected.colId;
+
+    document.getElementById('mappingBox').style.display = 'block';
+    document.getElementById('tplFileStatus').innerHTML = `
+      <span class="file-chip ok">✓ تم تحليل الفورم تلقائياً: ${file.name} (سعة الصفحة: ${detected.capacity} طالب)</span>
+    `;
+    recalcHalls();
+  } catch (err) {
+    document.getElementById('tplFileStatus').innerHTML = `<span class="file-chip" style="background:#FEE2E2;">✕ تعذر قراءة الفورم</span>`;
+    console.error(err);
+  }
+}
+
+function getTemplateMapping() {
+  return {
+    examHeader: document.getElementById('mapExamHeader').value.trim().toUpperCase(),
+    courseName: document.getElementById('mapCourseName').value.trim().toUpperCase(),
+    courseCode: document.getElementById('mapCourseCode').value.trim().toUpperCase(),
+    level: document.getElementById('mapLevel').value.trim().toUpperCase(),
+    date: document.getElementById('mapDate').value.trim().toUpperCase(),
+    period: document.getElementById('mapPeriod').value.trim().toUpperCase(),
+    hall: document.getElementById('mapHall').value.trim().toUpperCase(),
+    total: document.getElementById('mapTotal').value.trim().toUpperCase(),
+    startRow: Math.max(1, parseInt(document.getElementById('mapStartRow').value, 10) || 14),
+    capacity: Math.max(1, parseInt(document.getElementById('mapCapacity').value, 10) || 30),
+    colNo: document.getElementById('mapColNo').value.trim().toUpperCase() || 'A',
+    colName: document.getElementById('mapColName').value.trim().toUpperCase() || 'C',
+    colId: document.getElementById('mapColId').value.trim().toUpperCase() || 'L'
+  };
+}
+
+function buildGroupOptionsHtml(selectedVal = 'ALL') {
+  const opts = [`<option value="ALL" ${selectedVal === 'ALL' ? 'selected' : ''}>الكل (ALL)</option>`];
+  availableGroups.forEach(g => {
+    if (g !== 'ALL') {
+      opts.push(`<option value="${g}" ${selectedVal === g ? 'selected' : ''}>${g}</option>`);
+    }
+  });
+  return opts.join('');
+}
+
+function addHallRow(group = 'ALL', hallName = '', mode = 'range', fromId = '', toId = '') {
+  const tbody = document.getElementById('hallsTbody');
+  const idx = tbody.children.length + 1;
+  const tr = document.createElement('tr');
+  const isRange = mode === 'range';
+  tr.innerHTML = `
+    <td class="row-idx en">${idx}</td>
+    <td>
+      <select class="dept-select" onchange="onRowDeptChange(this)">
+        ${buildGroupOptionsHtml(group)}
+      </select>
+    </td>
+    <td><input type="text" class="hall-name en" value="${hallName || 'Hall ' + idx}" placeholder="e.g. Hall 1"></td>
+    <td>
+      <select class="mode-select" onchange="onRowModeChange(this)">
+        <option value="range" ${mode === 'range' ? 'selected' : ''}>نطاق كود (من - إلى)</option>
+        <option value="remaining" ${mode === 'remaining' ? 'selected' : ''}>باقي الطلاب المسجلين للمقرر</option>
+        <option value="all" ${mode === 'all' ? 'selected' : ''}>جميع الطلاب المسجلين للمقرر</option>
+      </select>
+    </td>
+    <td><input type="text" class="from-id en" value="${isRange ? fromId : ''}" placeholder="${isRange ? 'من كود' : 'تلقائي'}" ${isRange ? '' : 'disabled'} oninput="recalcHalls()"></td>
+    <td><input type="text" class="to-id en" value="${isRange ? toId : ''}" placeholder="${isRange ? 'إلى كود' : 'تلقائي'}" ${isRange ? '' : 'disabled'} oninput="recalcHalls()"></td>
+    <td class="match-count" style="font-weight:700; color:var(--primary);">0</td>
+    <td class="match-status">-</td>
+    <td><button class="btn btn-dl" onclick="downloadSingleHallRow(this)">تنزيل XLSX</button></td>
+    <td><button class="btn btn-danger" onclick="removeHallRow(this)">حذف</button></td>
+  `;
+  tbody.appendChild(tr);
+  recalcHalls();
+}
+
+function onRowModeChange(sel) {
+  const tr = sel.closest('tr');
+  const mode = sel.value;
+  const fromInp = tr.querySelector('.from-id');
+  const toInp = tr.querySelector('.to-id');
+
+  if (mode === 'range') {
+    fromInp.disabled = false;
+    toInp.disabled = false;
+    fromInp.placeholder = 'من كود';
+    toInp.placeholder = 'إلى كود';
+    const grp = tr.querySelector('.dept-select').value;
+    const pool = getGroupPool(grp).sort((a, b) => a.idNum - b.idNum);
+    if (pool.length > 0 && !fromInp.value) {
+      fromInp.value = pool[0].id;
+      toInp.value = pool[pool.length - 1].id;
+    }
+  } else {
+    fromInp.disabled = true;
+    toInp.disabled = true;
+    fromInp.value = '';
+    toInp.value = '';
+    fromInp.placeholder = mode === 'remaining' ? 'باقي الطلاب' : 'جميع الطلاب';
+    toInp.placeholder = mode === 'remaining' ? 'باقي الطلاب' : 'جميع الطلاب';
+  }
+  recalcHalls();
+}
+
+function onRowDeptChange(sel) {
+  const tr = sel.closest('tr');
+  const mode = tr.querySelector('.mode-select').value;
+  if (mode === 'range') {
+    const grp = sel.value;
+    const pool = getGroupPool(grp).sort((a, b) => a.idNum - b.idNum);
+    if (pool.length > 0) {
+      tr.querySelector('.from-id').value = pool[0].id;
+      tr.querySelector('.to-id').value = pool[pool.length - 1].id;
+    } else {
+      tr.querySelector('.from-id').value = '';
+      tr.querySelector('.to-id').value = '';
+    }
+  }
+  recalcHalls();
+}
+
+function removeHallRow(btn) {
+  btn.closest('tr').remove();
+  Array.from(document.getElementById('hallsTbody').children).forEach((tr, i) => {
+    tr.querySelector('.row-idx').textContent = i + 1;
+  });
+  recalcHalls();
+}
+
+function autoCreatePerGroup() {
+  if (!currentStudents.length) return;
+  const tbody = document.getElementById('hallsTbody');
+  tbody.innerHTML = '';
+
+  let idx = 1;
+  availableGroups.forEach(g => {
+    const gStudents = currentStudents.filter(s => s.group === g);
+    if (gStudents.length > 0) {
+      const hallLabel = g === 'ALL' ? `Hall ${idx}` : `Hall (${g})`;
+      addHallRow(g, hallLabel, 'all');
+      idx++;
+    }
+  });
+}
+
+function getGroupPool(grp) {
+  if (!currentStudents.length) return [];
+  if (!grp || grp === 'ALL') return [...currentStudents];
+  return currentStudents.filter(s => s.group === grp);
+}
+
+function sortStudentsList(list) {
+  const sortMode = document.getElementById('sortOrderSelect').value;
+  const arr = [...list];
+  if (sortMode === 'id_asc') {
+    arr.sort((a, b) => a.idNum - b.idNum || a.id.localeCompare(b.id));
+  } else if (sortMode === 'name_asc') {
+    arr.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  }
+  return arr;
+}
+
+function computeAllHallsAssignment() {
+  const rows = Array.from(document.getElementById('hallsTbody').children);
+  const assignedKeys = new Set();
+  const results = [];
+
+  rows.forEach(tr => {
+    const group = tr.querySelector('.dept-select').value;
+    const hallName = tr.querySelector('.hall-name').value.trim() || 'Hall';
+    const mode = tr.querySelector('.mode-select').value;
+    const f = tr.querySelector('.from-id').value.trim();
+    const t = tr.querySelector('.to-id').value.trim();
+
+    const pool = getGroupPool(group);
+    let matched = [];
+
+    if (mode === 'all') {
+      matched = pool;
+    } else if (mode === 'remaining') {
+      matched = pool.filter(st => !assignedKeys.has(st.key));
+    } else {
+      if (f || t) {
+        const fNum = f ? Number(f) : -Infinity;
+        const tNum = t ? Number(t) : Infinity;
+        matched = pool.filter(st => {
+          if (!isNaN(fNum) && !isNaN(tNum) && st.idNum > 0) {
+            return st.idNum >= fNum && st.idNum <= tNum;
+          }
+          return (!f || st.id >= f) && (!t || st.id <= t);
+        });
+      }
+    }
+
+    matched = sortStudentsList(matched);
+
+    let hasDup = false;
+    matched.forEach(s => {
+      if (assignedKeys.has(s.key)) hasDup = true;
+      assignedKeys.add(s.key);
+    });
+
+    results.push({ tr, group, hallName, mode, students: matched, hasDup });
+  });
+
+  return { results, assignedKeys };
+}
+
+function recalcHalls() {
+  const { results, assignedKeys } = computeAllHallsAssignment();
+  const tplMap = getTemplateMapping();
+  let duplicateCount = 0;
+
+  results.forEach(res => {
+    res.tr.querySelector('.match-count').textContent = res.students.length;
+    const statusTd = res.tr.querySelector('.match-status');
+
+    if (res.students.length === 0) {
+      statusTd.innerHTML = '<span style="color:var(--danger); font-size:0.82rem;">لا يوجد طلاب</span>';
+    } else if (res.hasDup) {
+      duplicateCount++;
+      statusTd.innerHTML = '<span style="color:#B45309; font-size:0.82rem;">⚠ تكرار طلاب</span>';
+    } else {
+      const modeTag = res.mode === 'remaining' ? 'باقي الطلاب' : (res.mode === 'all' ? 'الكل' : 'نطاق');
+      const pagesCount = Math.ceil(res.students.length / tplMap.capacity);
+      const pagesBadge = pagesCount > 1 ? ` · ${pagesCount} صفحات` : '';
+      statusTd.innerHTML = `<span style="color:var(--success); font-size:0.82rem;">✓ ${modeTag} (${res.students.length}${pagesBadge})</span>`;
+    }
+  });
+
+  const alertEl = document.getElementById('coverageAlert');
+  if (!currentStudents.length || results.length === 0) {
+    alertEl.innerHTML = '';
+    return;
+  }
+
+  const missing = currentStudents.length - assignedKeys.size;
+  if (missing === 0 && duplicateCount === 0) {
+    alertEl.innerHTML = `<div class="alert alert-ok">✓ تغطية كاملة ومثالية: تم توزيع جميع طلاب المقرر (${currentStudents.length} طالب) بدون أي نقص أو تكرار.</div>`;
+  } else {
+    let msgs = [];
+    if (missing > 0) msgs.push(`يوجد عدد <strong>${missing}</strong> طالب متبقي غير مسكن في أي قاعة (يمكنك إضافة قاعة واختيار "باقي الطلاب المسجلين للمقرر").`);
+    if (duplicateCount > 0) msgs.push(`يوجد تداخل/تكرار في <strong>${duplicateCount}</strong> قاعة.`);
+    alertEl.innerHTML = `<div class="alert alert-warn">⚠ تنبيه: ${msgs.join(' | ')}</div>`;
+  }
+}
+
+// =========================================================================
+// DYNAMIC MULTI-SHEET OOXML BUILDER
+// =========================================================================
+
+function setCellSharedString(cEl, text, doc, getSharedStringIdx) {
+  Array.from(cEl.children).forEach(ch => cEl.removeChild(ch));
+  if (text === null || text === undefined || text === '') {
+    cEl.removeAttribute('t');
+    return;
+  }
+  const idx = getSharedStringIdx(String(text));
+  cEl.setAttribute('t', 's');
+  const vEl = doc.createElementNS(doc.documentElement.namespaceURI, 'v');
+  vEl.textContent = String(idx);
+  cEl.appendChild(vEl);
+}
+
+function setCellNumber(cEl, numVal, doc) {
+  Array.from(cEl.children).forEach(ch => cEl.removeChild(ch));
+  cEl.removeAttribute('t');
+  if (numVal === null || numVal === undefined || numVal === '') return;
+  const vEl = doc.createElementNS(doc.documentElement.namespaceURI, 'v');
+  vEl.textContent = String(numVal);
+  cEl.appendChild(vEl);
+}
+
+function populateSingleSheetXml(sheetXmlStr, pageStudents, meta, tplMap, getSharedStringIdx, isFirstSheet) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(sheetXmlStr, 'application/xml');
+  const ns = doc.documentElement.namespaceURI;
+
+  const sheetViews = doc.getElementsByTagName('sheetView');
+  if (sheetViews.length > 0) {
+    if (isFirstSheet) {
+      sheetViews[0].setAttribute('tabSelected', '1');
+    } else {
+      sheetViews[0].removeAttribute('tabSelected');
+    }
+  }
+
+  const sheetData = doc.getElementsByTagName('sheetData')[0];
+  const rowMap = new Map();
+  Array.from(sheetData.getElementsByTagName('row')).forEach(rowEl => {
+    const r = parseInt(rowEl.getAttribute('r'), 10);
+    rowMap.set(r, rowEl);
+  });
+
+  function getOrCreateCellByRef(cellRef, defaultStyle = null) {
+    if (!cellRef) return null;
+    const info = parseCellRef(cellRef);
+    const rowEl = rowMap.get(info.row);
+    if (!rowEl) return null;
+    const targetRef = `${info.col}${info.row}`;
+    const cells = Array.from(rowEl.getElementsByTagName('c'));
+    for (const c of cells) {
+      if (c.getAttribute('r') === targetRef) return c;
+    }
+    const newC = doc.createElementNS(ns, 'c');
+    newC.setAttribute('r', targetRef);
+    if (defaultStyle !== null) newC.setAttribute('s', String(defaultStyle));
+    let inserted = false;
+    for (const c of cells) {
+      const cInfo = parseCellRef(c.getAttribute('r'));
+      if (cInfo.colNum > info.colNum) {
+        rowEl.insertBefore(newC, c);
+        inserted = true;
+        break;
+      }
+    }
+    if (!inserted) rowEl.appendChild(newC);
+    return newC;
+  }
+
+  // 1. Dynamic Header Metadata
+  if (meta.examHeader && tplMap.examHeader) {
+    const c = getOrCreateCellByRef(tplMap.examHeader);
+    if (c) setCellSharedString(c, meta.examHeader, doc, getSharedStringIdx);
+  }
+  if (tplMap.courseName) {
+    const c = getOrCreateCellByRef(tplMap.courseName);
+    if (c) setCellSharedString(c, meta.courseName, doc, getSharedStringIdx);
+  }
+  if (tplMap.courseCode) {
+    const c = getOrCreateCellByRef(tplMap.courseCode);
+    if (c) setCellSharedString(c, meta.courseCode, doc, getSharedStringIdx);
+  }
+  if (tplMap.level) {
+    const c = getOrCreateCellByRef(tplMap.level);
+    if (c) setCellSharedString(c, meta.level, doc, getSharedStringIdx);
+  }
+  if (tplMap.date) {
+    const c = getOrCreateCellByRef(tplMap.date);
+    if (c) setCellSharedString(c, meta.date, doc, getSharedStringIdx);
+  }
+  if (tplMap.period) {
+    const c = getOrCreateCellByRef(tplMap.period);
+    if (c) setCellSharedString(c, meta.period, doc, getSharedStringIdx);
+  }
+  if (tplMap.hall) {
+    const c = getOrCreateCellByRef(tplMap.hall);
+    if (c) setCellSharedString(c, meta.hallName, doc, getSharedStringIdx);
+  }
+
+  // 2. Dynamic Student Table Rows with continuous serial numbering
+  const count = pageStudents.length;
+  const startIndex = meta.startIndex || 1;
+  const capacity = tplMap.capacity;
+  const startRow = tplMap.startRow;
+
+  for (let i = 0; i < capacity; i++) {
+    const r = startRow + i;
+    const cNo = getOrCreateCellByRef(`${tplMap.colNo}${r}`);
+    const cName = getOrCreateCellByRef(`${tplMap.colName}${r}`);
+    const cId = getOrCreateCellByRef(`${tplMap.colId}${r}`);
+
+    if (cNo) setCellNumber(cNo, startIndex + i, doc);
+    if (i < count) {
+      if (cName) setCellSharedString(cName, pageStudents[i].name, doc, getSharedStringIdx);
+      if (cId) {
+        const numId = Number(pageStudents[i].id);
+        if (!isNaN(numId) && String(numId) === pageStudents[i].id) {
+          setCellNumber(cId, numId, doc);
+        } else {
+          setCellSharedString(cId, pageStudents[i].id, doc, getSharedStringIdx);
+        }
+      }
+    } else {
+      if (cName) setCellSharedString(cName, null, doc, getSharedStringIdx);
+      if (cId) setCellSharedString(cId, null, doc, getSharedStringIdx);
+    }
+  }
+
+  // 3. Total Hall Students Count
+  if (tplMap.total) {
+    const cTot = getOrCreateCellByRef(tplMap.total);
+    if (cTot) setCellNumber(cTot, meta.totalHallStudents, doc);
+  }
+
+  return new XMLSerializer().serializeToString(doc);
+}
+
+function sanitizeSheetTabName(rawName, usedNames) {
+  let clean = String(rawName || 'Sheet').replace(/[\/?*\[\]:]/g, '-').trim();
+  if (!clean) clean = 'Sheet';
+  if (clean.length > 31) clean = clean.substring(0, 31).trim();
+
+  let candidate = clean;
+  let counter = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const suffix = ` (${counter})`;
+    const maxBase = 31 - suffix.length;
+    candidate = clean.substring(0, maxBase) + suffix;
+    counter++;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
+function expandTasksToPages(tasks, capacity) {
+  const expandedPages = [];
+  tasks.forEach(t => {
+    const totalHallStudents = t.students.length;
+    const totalPages = Math.ceil(totalHallStudents / capacity);
+    for (let p = 0; p < totalPages; p++) {
+      const sliceStart = p * capacity;
+      const pageStudents = t.students.slice(sliceStart, sliceStart + capacity);
+      expandedPages.push({
+        group: t.group,
+        hallName: t.hallName,
+        students: pageStudents,
+        startIndex: sliceStart + 1,
+        totalHallStudents: totalHallStudents,
+        pageNum: p + 1,
+        totalPages: totalPages
+      });
+    }
+  });
+  return expandedPages;
+}
+
+async function buildMultiSheetWorkbook(tasks, baseMeta) {
+  const tplMap = getTemplateMapping();
+  const pageTasks = expandTasksToPages(tasks, tplMap.capacity);
+
+  const zip = await JSZip.loadAsync(templateArrayBuffer);
+  const parser = new DOMParser();
+  const serializer = new XMLSerializer();
+
+  const origSheetXml = await zip.file('xl/worksheets/sheet1.xml').async('string');
+  const origSheetRels = zip.file('xl/worksheets/_rels/sheet1.xml.rels')
+    ? await zip.file('xl/worksheets/_rels/sheet1.xml.rels').async('string')
+    : null;
+  const origDrawingXml = zip.file('xl/drawings/drawing1.xml')
+    ? await zip.file('xl/drawings/drawing1.xml').async('string')
+    : null;
+  const origDrawingRels = zip.file('xl/drawings/_rels/drawing1.xml.rels')
+    ? await zip.file('xl/drawings/_rels/drawing1.xml.rels').async('string')
+    : null;
+  const origPrinterBin = zip.file('xl/printerSettings/printerSettings1.bin')
+    ? await zip.file('xl/printerSettings/printerSettings1.bin').async('uint8array')
+    : null;
+
+  const ssXmlStr = await zip.file('xl/sharedStrings.xml').async('string');
+  const ssDoc = parser.parseFromString(ssXmlStr, 'application/xml');
+  const ssNs = ssDoc.documentElement.namespaceURI;
+  const sstEl = ssDoc.getElementsByTagName('sst')[0];
+  const existingSiList = Array.from(sstEl.getElementsByTagName('si'));
+  const ssMap = new Map();
+  existingSiList.forEach((si, idx) => {
+    const tNodes = si.getElementsByTagName('t');
+    let fullText = '';
+    for (let i = 0; i < tNodes.length; i++) fullText += tNodes[i].textContent;
+    if (!ssMap.has(fullText)) ssMap.set(fullText, idx);
+  });
+  let totalSiCount = existingSiList.length;
+
+  function getSharedStringIdx(str) {
+    if (ssMap.has(str)) return ssMap.get(str);
+    const siEl = ssDoc.createElementNS(ssNs, 'si');
+    const tEl = ssDoc.createElementNS(ssNs, 't');
+    if (str.startsWith(' ') || str.endsWith(' ')) {
+      tEl.setAttribute('xml:space', 'preserve');
+    }
+    tEl.textContent = str;
+    siEl.appendChild(tEl);
+    sstEl.appendChild(siEl);
+    const newIdx = totalSiCount++;
+    ssMap.set(str, newIdx);
+    return newIdx;
+  }
+
+  const wbXmlStr = await zip.file('xl/workbook.xml').async('string');
+  const wbDoc = parser.parseFromString(wbXmlStr, 'application/xml');
+  const wbNs = wbDoc.documentElement.namespaceURI;
+  const rNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+  const wbRelsStr = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const wbRelsDoc = parser.parseFromString(wbRelsStr, 'application/xml');
+  const relsNs = wbRelsDoc.documentElement.namespaceURI;
+
+  const ctXmlStr = await zip.file('[Content_Types].xml').async('string');
+  const ctDoc = parser.parseFromString(ctXmlStr, 'application/xml');
+  const ctNs = ctDoc.documentElement.namespaceURI;
+
+  let maxRId = 0;
+  Array.from(wbRelsDoc.getElementsByTagName('Relationship')).forEach(rel => {
+    const idAttr = rel.getAttribute('Id') || '';
+    const m = idAttr.match(/^rId(\d+)$/);
+    if (m) maxRId = Math.max(maxRId, parseInt(m[1], 10));
+  });
+
+  const sheetsEl = wbDoc.getElementsByTagName('sheets')[0];
+  while (sheetsEl.firstChild) sheetsEl.removeChild(sheetsEl.firstChild);
+
+  Array.from(wbRelsDoc.getElementsByTagName('Relationship')).forEach(rel => {
+    const type = rel.getAttribute('Type') || '';
+    if (type.endsWith('/worksheet')) {
+      wbRelsDoc.documentElement.removeChild(rel);
+    }
+  });
+
+  Array.from(ctDoc.getElementsByTagName('Override')).forEach(ov => {
+    const pn = ov.getAttribute('PartName') || '';
+    if (pn.startsWith('/xl/worksheets/sheet') || pn.startsWith('/xl/drawings/drawing')) {
+      ctDoc.documentElement.removeChild(ov);
+    }
+  });
+
+  const usedTabNames = new Set();
+
+  for (let i = 0; i < pageTasks.length; i++) {
+    const idx = i + 1;
+    const pt = pageTasks[i];
+    const baseLabel = pt.group !== 'ALL' ? `${pt.hallName} (${pt.group})` : pt.hallName;
+    const tabRaw = pt.totalPages > 1 ? `${baseLabel} - P${pt.pageNum}` : baseLabel;
+    const tabName = sanitizeSheetTabName(tabRaw, usedTabNames);
+
+    const filledSheetXml = populateSingleSheetXml(
+      origSheetXml,
+      pt.students,
+      {
+        ...baseMeta,
+        hallName: pt.hallName,
+        startIndex: pt.startIndex,
+        totalHallStudents: pt.totalHallStudents
+      },
+      tplMap,
+      getSharedStringIdx,
+      i === 0
+    );
+    zip.file(`xl/worksheets/sheet${idx}.xml`, filledSheetXml);
+
+    if (origDrawingXml) {
+      zip.file(`xl/drawings/drawing${idx}.xml`, origDrawingXml);
+      const ovDraw = ctDoc.createElementNS(ctNs, 'Override');
+      ovDraw.setAttribute('PartName', `/xl/drawings/drawing${idx}.xml`);
+      ovDraw.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.drawing+xml');
+      ctDoc.documentElement.appendChild(ovDraw);
+    }
+    if (origDrawingRels) {
+      zip.file(`xl/drawings/_rels/drawing${idx}.xml.rels`, origDrawingRels);
+    }
+    if (origPrinterBin) {
+      zip.file(`xl/printerSettings/printerSettings${idx}.bin`, origPrinterBin);
+    }
+    if (origSheetRels) {
+      const updatedRels = origSheetRels
+        .replace(/printerSettings1\.bin/g, `printerSettings${idx}.bin`)
+        .replace(/drawing1\.xml/g, `drawing${idx}.xml`);
+      zip.file(`xl/worksheets/_rels/sheet${idx}.xml.rels`, updatedRels);
+    }
+
+    const newRId = `rId${++maxRId}`;
+    const sheetNode = wbDoc.createElementNS(wbNs, 'sheet');
+    sheetNode.setAttribute('name', tabName);
+    sheetNode.setAttribute('sheetId', String(idx));
+    sheetNode.setAttributeNS(rNs, 'r:id', newRId);
+    sheetsEl.appendChild(sheetNode);
+
+    const relNode = wbRelsDoc.createElementNS(relsNs, 'Relationship');
+    relNode.setAttribute('Id', newRId);
+    relNode.setAttribute('Type', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet');
+    relNode.setAttribute('Target', `worksheets/sheet${idx}.xml`);
+    wbRelsDoc.documentElement.appendChild(relNode);
+
+    const ovSheet = ctDoc.createElementNS(ctNs, 'Override');
+    ovSheet.setAttribute('PartName', `/xl/worksheets/sheet${idx}.xml`);
+    ovSheet.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml');
+    ctDoc.documentElement.appendChild(ovSheet);
+  }
+
+  sstEl.setAttribute('uniqueCount', String(totalSiCount));
+  sstEl.setAttribute('count', String(totalSiCount + 20 * pageTasks.length));
+
+  zip.file('xl/sharedStrings.xml', serializer.serializeToString(ssDoc));
+  zip.file('xl/workbook.xml', serializer.serializeToString(wbDoc));
+  zip.file('xl/_rels/workbook.xml.rels', serializer.serializeToString(wbRelsDoc));
+  zip.file('[Content_Types].xml', serializer.serializeToString(ctDoc));
+
+  if (zip.file('xl/calcChain.xml')) {
+    zip.remove('xl/calcChain.xml');
+  }
+
+  return await zip.generateAsync({
+    type: 'uint8array',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    compression: 'DEFLATE'
+  });
+}
+
+function getBaseMeta() {
+  const courseObj = allCoursesData[selectedCourseKey];
+  return {
+    examHeader: document.getElementById('examHeaderInput').value.trim(),
+    courseName: courseObj.name,
+    courseCode: courseObj.code,
+    level: document.getElementById('levelInput').value.trim(),
+    date: document.getElementById('dateInput').value.trim(),
+    period: document.getElementById('periodInput').value.trim()
+  };
+}
+
+async function downloadSingleHallRow(btn) {
+  if (!templateArrayBuffer) {
+    alert('من فضلك ارفع ملف الفورم الرسمي في الخطوة رقم 2 أولاً.');
+    return;
+  }
+  if (!selectedCourseKey || !allCoursesData[selectedCourseKey] || !currentStudents.length) {
+    alert('من فضلك ارفع ملفات الطلاب واختر المقرر أولاً.');
+    return;
+  }
+
+  const tr = btn.closest('tr');
+  const { results } = computeAllHallsAssignment();
+  const matchRes = results.find(r => r.tr === tr);
+  if (!matchRes || matchRes.students.length === 0) {
+    alert('هذه القاعة لا تحتوي على أي طلاب حالياً.');
+    return;
+  }
+
+  const baseMeta = getBaseMeta();
+  const safeCourse = (baseMeta.courseCode || baseMeta.courseName || 'Course').replace(/[\/:*?"<>|]/g, '_');
+  const safeHall = matchRes.hallName.replace(/[\/:*?"<>|]/g, '_');
+  const grpPrefix = matchRes.group !== 'ALL' ? `${matchRes.group}_` : '';
+
+  const buf = await buildMultiSheetWorkbook([matchRes], baseMeta);
+  saveAs(
+    new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    `Attendance_${safeCourse}_${grpPrefix}${safeHall}.xlsx`
+  );
+}
+
+async function generateUnifiedWorkbook() {
+  if (!templateArrayBuffer) {
+    alert('من فضلك ارفع ملف الفورم الرسمي (Attendance_Sheet.xlsx) في الخطوة رقم 2 أولاً.');
+    return;
+  }
+  if (!selectedCourseKey || !allCoursesData[selectedCourseKey] || !currentStudents.length) {
+    alert('من فضلك ارفع ملفات الطلاب واختر المقرر أولاً.');
+    return;
+  }
+
+  const { results } = computeAllHallsAssignment();
+  const tasks = results.filter(r => r.students.length > 0);
+
+  if (!tasks.length) {
+    alert('لا يوجد أي طلاب مطابقين للقاعات المدخلة.');
+    return;
+  }
+
+  const baseMeta = getBaseMeta();
+  const safeCourse = (baseMeta.courseCode || baseMeta.courseName || 'Course').replace(/[\/:*?"<>|]/g, '_');
+  const buf = await buildMultiSheetWorkbook(tasks, baseMeta);
+
+  saveAs(
+    new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    `Attendance_${safeCourse}_All_Halls.xlsx`
+  );
+}
+</script>
+</body>
+</html>
